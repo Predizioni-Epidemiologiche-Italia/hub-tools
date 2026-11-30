@@ -9,6 +9,7 @@ import argparse
 parser = argparse.ArgumentParser()
 parser.add_argument('--team_abbr', default="Influcast")
 parser.add_argument('--model_abbr', default="Ensemble")
+parser.add_argument('--year-week', help='Explicit ISO forecasting week, YYYY_WW')
 
 args = parser.parse_args()
 model_abbr = str(args.model_abbr)
@@ -36,7 +37,8 @@ models = ["comunipd-mobnetSI2R",
 
 # compute year_week 
 iso_year, iso_week, _ = date.today().isocalendar()
-week = Week(iso_year, iso_week) - 2
+week = (Week.fromstring(args.year_week.replace('_', 'W'))
+        if args.year_week else Week(iso_year, iso_week) - 2)
 if week.week < 10: 
     year_week = str(week.year) + "_0" + str(week.week)
 else: 

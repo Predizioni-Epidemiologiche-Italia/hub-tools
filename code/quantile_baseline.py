@@ -15,6 +15,7 @@ parser.add_argument('--nsamples', default=10000)
 parser.add_argument('--horizon', default=4)
 parser.add_argument('--team_abbr', default="Influcast")
 parser.add_argument('--model_abbr', default="quantileBaseline")
+parser.add_argument('--year-week', help='Explicit ISO forecasting week, YYYY_WW')
 
 args = parser.parse_args()
 season = str(args.season)
@@ -257,7 +258,8 @@ def generate_baseline_forecast_fullpipeline(season,
 
 # get date
 iso_year, iso_week, _ = date.today().isocalendar()
-week = Week(iso_year, iso_week) - 2
+week = (Week.fromstring(args.year_week.replace('_', 'W'))
+        if args.year_week else Week(iso_year, iso_week) - 2)
 
 target_list = targets.split(' ')
 
@@ -281,6 +283,9 @@ for target in target_list:
                                                 symmetrize=symmetrize)
         
         baseline_forecast_formatted = pd.concat((baseline_forecast_formatted, baseline_reg), ignore_index=False)
+
+if baseline_forecast_formatted.empty:
+    raise RuntimeError('No baseline forecasts generated: missing or insufficient data.')
 
 if week.week < 10: 
     year_week = str(week.year) + "_0" + str(week.week)
