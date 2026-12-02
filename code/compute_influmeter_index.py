@@ -160,7 +160,7 @@ def fetch_ensemble(forecasting_week):
         ) from exc
 
 
-def compute_influmeter(forecasting_week):
+def compute_influmeter(forecasting_week, ensemble_path=None):
     season = resolve_season(forecasting_week)
     if season not in MEM_THRESHOLDS:
         raise ValueError(
@@ -171,7 +171,9 @@ def compute_influmeter(forecasting_week):
     thresholds = MEM_THRESHOLDS[season]
     index_max = INDEX_MAX_RATIO * thresholds["very_high"][0]
 
-    df = fetch_ensemble(forecasting_week)
+    # Automatic runs use the exact CSV attested by the source weekly run.
+    # Existing manual calls retain the original remote-fetch behavior.
+    df = pd.read_csv(ensemble_path) if ensemble_path else fetch_ensemble(forecasting_week)
     df = df[
         (df["target"] == TARGET)
         & (df["tipo_valore"] == "quantile")
@@ -226,10 +228,11 @@ def main():
     )
     parser.add_argument("forecasting_week", help="Forecasting round id, e.g. 2026_09")
     parser.add_argument("output_path", help="Path to write the output CSV to")
+    parser.add_argument("--ensemble-path", help="Use an already verified local ensemble CSV")
     args = parser.parse_args()
 
     try:
-        df = compute_influmeter(args.forecasting_week)
+        df = compute_influmeter(args.forecasting_week, ensemble_path=args.ensemble_path)
     except (RuntimeError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
