@@ -12,7 +12,7 @@
 	},
 	{
 	    "name": "EpiQMUL",
-	    "models": ["SEIR_QMUL", "ARIMA_QMUL", "SEIRaugment_QMUL", "EpiQMUL_tabpfnts"],
+	    "models": ["SEIR_QMUL", "ARIMA_QMUL", "SEIRaugment_QMUL", "EpiQMUL_tabpfnts", "EpiQMUL_chronos2", "EpiQMUL_moirai2", "EpiQMUL_ttmr3", "EpiQMUL_timegpt", "EpiQMUL_ensemble"],
 	    "users": ["nperra", "Jadecoool", "DouhanWang"]
 	},
 	{
@@ -52,4 +52,3 @@
 	}
     ]
 }
-
