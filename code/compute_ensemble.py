@@ -72,13 +72,24 @@ for model in models:
     except: 
         print("Not found: ", model)
 
-# ensemble_predictions = model_predictions.groupby(["anno", "settimana", "luogo", 
-#                                                   "tipo_valore", "id_valore", 
-#                                                   "orizzonte", "target"], as_index=False).mean()
+ensemble_keys = ["anno", "settimana", "luogo", "tipo_valore", "id_valore", "orizzonte", "target"]
 
-ensemble_predictions = model_predictions.groupby(["anno", "settimana", "luogo",
-                                                  "tipo_valore", "id_valore",
-                                                  "orizzonte", "target"], as_index=False).mean(numeric_only=True)
+# Match the quantile precision used in evaluation before computing model averages.
+quantile_rows = model_predictions["tipo_valore"].eq("quantile")
+model_predictions.loc[quantile_rows, "id_valore"] = (
+    model_predictions.loc[quantile_rows, "id_valore"].round(9)
+)
+model_quantile_keys = ["model", *ensemble_keys]
+quantile_predictions = model_predictions.loc[quantile_rows]
+duplicates = quantile_predictions.duplicated(subset=model_quantile_keys, keep=False)
+if duplicates.any():
+    examples = quantile_predictions.loc[duplicates, model_quantile_keys].drop_duplicates().head(5)
+    raise ValueError(
+        f"Duplicate quantiles after rounding to 9 decimal places for {year_week}:\n"
+        f"{examples.to_string(index=False)}"
+    )
+
+ensemble_predictions = model_predictions.groupby(ensemble_keys, as_index=False).mean(numeric_only=True)
 
 ensemble_predictions.to_csv(f"./repo/previsioni/{team_abbr}-{model_abbr}/{year_week}.csv", index=False)
 

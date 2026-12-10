@@ -3,6 +3,7 @@
 from __future__ import annotations
 import csv
 from collections import Counter, defaultdict
+from decimal import Decimal
 from pathlib import Path
 import re
 from typing import List, Dict, Tuple
@@ -16,6 +17,8 @@ COL_Q    = "id_valore"     # es. 0.025, 0.5, 0.975
 COL_H    = "orizzonte"
 COL_VAL  = "valore"
 COL_TGT  = "target"
+
+QUANTILE_PRECISION = Decimal("0.000000001")  # precisione usata da scoringutils
 
 # chiavi che identificano univocamente un record di previsione
 DUP_KEYS = [COL_YEAR, COL_WEEK, COL_LOC, COL_TGT, COL_H, COL_TVAL, COL_Q]
@@ -89,20 +92,33 @@ def run_extra_checks(path_str: str) -> List[str]:
         if w is not None:
             settimane.add(w)
 
+        value_type = (row.get(COL_TVAL) or "").lower()
+        quantile_text = str(row.get(COL_Q))
+        quantile_key = quantile_text
+        q = _as_float(quantile_text)
+        if value_type == "quantile" and q is not None and 0 < q < 1:
+            exact_quantile = Decimal(quantile_text.replace(",", "."))
+            quantile_key = exact_quantile.quantize(QUANTILE_PRECISION)
+            if exact_quantile != quantile_key:
+                suggested = format(quantile_key.normalize(), "f")
+                errors.append(
+                    f"{p.name}: riga {line_no}: '{COL_Q}' {quantile_text!r} "
+                    f"deve avere al massimo 9 decimali significativi (arrotondato: {suggested})"
+                )
+
         key = (
             str(row.get(COL_YEAR)),
             str(row.get(COL_WEEK)),
             row.get(COL_LOC),
             row.get(COL_TGT),
             str(row.get(COL_H)),
-            (row.get(COL_TVAL) or "").lower(),
-            str(row.get(COL_Q)),
+            value_type,
+            quantile_key,
         )
         dup_counter[key] += 1
         dup_lines[key].append(line_no)
 
-        if (row.get(COL_TVAL) or "").lower() == "quantile":
-            q = _as_float(row.get(COL_Q))
+        if value_type == "quantile":
             v = _as_float(row.get(COL_VAL))
             if q is None:
                 errors.append(f"{p.name}: riga {line_no}: '{COL_Q}' per quantile non numerico: {row.get(COL_Q)!r}")
