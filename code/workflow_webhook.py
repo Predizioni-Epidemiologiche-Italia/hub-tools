@@ -141,6 +141,8 @@ def handlePipelineResponse(response, queued_data, data_type):
         if response.status_code == 500 and reply.get('status') == 'failure':
             if data_type == 'surveillance':
                 groups = queued_data['targets']
+            elif data_type == 'influmeter':
+                groups = [queued_data]
             else:
                 groups = [model for models in queued_data.values() for model in models]
             paths = {path for group in groups for path in group['changes']}
@@ -176,7 +178,8 @@ def run ():
 
     # Empty import queues are normal after a successful previous run.
     if pipeline_strict and (jdata == {} or (
-            data_type == 'surveillance' and jdata.get('targets') == [])):
+            data_type == 'surveillance' and jdata.get('targets') == []) or (
+            data_type == 'influmeter' and jdata.get('changes') == [])):
         with open(env_file, 'a') as outenv:
             outenv.write('run_results={"status": "skipped", "message": "No pending imports"}\n')
         return
