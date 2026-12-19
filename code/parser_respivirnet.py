@@ -224,7 +224,7 @@ if __name__ == "__main__":
 
         print("Computing ARI+FLU_")
         # Compute ARI+FLU_A/B data
-        df_flu_viruses, df_other_viruses = all_dataframes[5], all_dataframes[6]
+        df_flu_viruses, df_other_viruses = all_dataframes[6], all_dataframes[7]
         df_ari_plus_A = compute_ari_plus_df(df_italy, df_flu_viruses, df_other_viruses, "Influenza A", "ARI+_FLU_A")
         df_ari_plus_B = compute_ari_plus_df(df_italy, df_flu_viruses, df_other_viruses, "Influenza B", "ARI+_FLU_B")
 
